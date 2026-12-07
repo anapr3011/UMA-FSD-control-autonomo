@@ -1,0 +1,15 @@
+VUELTA E3 · ley = pp | local = 1 | sensor desde = real | odometría = 1 | perfil = completo
+   error lateral: medio 0.12 m | máximo 0.78 m
+   error del EKF: medio 0.33 m | máximo 1.04 m
+   OK: vuelta completa en 13.3 s sin salir del carril.
+
+COMPARACIÓN (con EKF, 8 m/s, una semilla)
+Ley           Referencia                  |e| medio    |e| max   vuelta
+Pure Pursuit  línea central completa         0.18 m     0.62 m   26.5 s
+Pure Pursuit  local + odometría              0.14 m     0.70 m   26.4 s
+Stanley       línea central completa         0.17 m     0.57 m   26.5 s
+Stanley       local + odometría              0.10 m     0.56 m   26.5 s
+
+COMPROBACIÓN con simularE4 de P5 (obstáculo a 65 m)
+   p de P5 (como el main del profesor)  EKF medio 0.29 m | distancia mínima al obstáculo 25.3 m  -> OK
+   parámetros de la profundización      EKF medio 0.31 m | distancia mínima al obstáculo 25.2 m  -> OK

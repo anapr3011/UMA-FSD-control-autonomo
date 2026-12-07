@@ -1,0 +1,8 @@
+COMPARACIÓN COMO EL MAIN DEL PROFESOR (EKF de P5, p de P5)
+ANTES = P5 (8 m/s, Pure Pursuit, línea completa) | DESPUÉS = mis módulos con sus valores por defecto
+
+1) AUTOCROSS, pista de P4, GPS normal (3 semillas)
+   ANTES   vuelta 26.52 s | |e| máx 0.63 m | tiempo con |e|>0,8 m  0.0 % | vueltas completas sin salir del carril 3/3
+   DESPUÉS vuelta 13.28 s | |e| máx 0.78 m | tiempo con |e|>0,8 m  0.0 % | vueltas completas sin salir del carril 3/3
+
+2) AUTOCROSS con apagón de GPS (6-11 s) + sesgo del giróscopo 0,02 rad/s (3 semillas)

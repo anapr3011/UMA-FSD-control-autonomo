@@ -1,0 +1,66 @@
+COMPROBACIÓN DE CASOS · 06-Dec-2026 20:15:59
+OK = sin errores, completa y |e| < 1,5 m | ROCE = algún momento con |e| > 0,8 m
+
+--- REFERENCIA: modelo base de la P5 ---
+OK    P5 base · autocross P4                                     t  26.52 s | |e| máx 0.63 m | roce  0.0 % del tiempo | completas 3/3
+
+--- COMO EL MAIN DEL PROFESOR (p de P5, sin parámetros nuevos) ---
+OK    PROF · autocross P4, GPS normal                            t  13.27 s | |e| máx 0.79 m | roce  0.0 % del tiempo | completas 6/6
+ROCE  PROF · autocross P4, apagón GPS 6-11 s + sesgo giróscopo   t  13.87 s | |e| máx 0.81 m | roce  0.1 % del tiempo | completas 6/6
+ROCE  PROF · autocross P4, apagón GPS largo 3-15 s               t  14.97 s | |e| máx 0.82 m | roce  0.3 % del tiempo | completas 6/6
+ROCE  PROF · autocross P4, apagón GPS largo 3-15 s + sesgo giróscopo t  14.97 s | |e| máx 0.82 m | roce  0.2 % del tiempo | completas 6/6
+ROCE  PROF · autocross P4, GPS con ruido de 1,5 m                t  13.31 s | |e| máx 0.81 m | roce  0.2 % del tiempo | completas 3/3
+OK    PROF · autocross P4 horario                                t  13.27 s | |e| máx 0.77 m | roce  0.0 % del tiempo | completas 3/3
+OK    PROF · autocross trebol                                    t  16.32 s | |e| máx 0.61 m | roce  0.0 % del tiempo | completas 3/3
+OK    PROF · autocross chicanes                                  t  14.77 s | |e| máx 0.37 m | roce  0.0 % del tiempo | completas 3/3
+OK    PROF · autocross rinon                                     t  13.62 s | |e| máx 0.60 m | roce  0.0 % del tiempo | completas 3/3
+OK    PROF · autocross ovalo                                     t  12.96 s | |e| máx 0.69 m | roce  0.0 % del tiempo | completas 3/3
+OK    PROF · autocross P4, 2 vueltas seguidas                    t  25.83 s | |e| máx 0.78 m | roce  0.0 % del tiempo | completas 2/2
+OK    PROF · autocross P4 con el primer punto repetido al final  t  15.03 s | |e| máx 0.73 m | roce  0.0 % del tiempo | completas 2/2
+OK    PROF · autocross P4 con pocos puntos (N = 100)             t  13.21 s | |e| máx 0.77 m | roce  0.0 % del tiempo | completas 2/2
+OK    PROF · autocross P4 con muchos puntos (N = 1000)           t  13.30 s | |e| máx 0.74 m | roce  0.0 % del tiempo | completas 2/2
+OK    PROF · autocross P4 saliendo desde parado                  t  13.65 s | |e| máx 0.72 m | roce  0.0 % del tiempo | completas 3/3
+OK    PROF · autocross P4 con v_set = 5                          t  13.40 s | |e| máx 0.79 m | roce  0.0 % del tiempo | completas 2/2
+OK    PROF · autocross P4 con v_set = 12                         t  13.13 s | |e| máx 0.71 m | roce  0.0 % del tiempo | completas 2/2
+OK    PROF · aceleración 75 m                                    t   4.09 s | |e| máx 0.75 m | roce  0.0 % del tiempo | completas 3/3
+ROCE  PROF · aceleración 75 m desde parado                       t   4.46 s | |e| máx 0.83 m | roce  1.2 % del tiempo | completas 3/3
+ROCE  PROF · aceleración 75 m con v_set = 20                     t   4.46 s | |e| máx 0.83 m | roce  3.5 % del tiempo | completas 1/1
+ROCE  PROF · aceleración en pista abierta de 100 m: se para al final t  97.97 m | |e| máx 0.83 m | roce  0.8 % del tiempo | completas 3/3
+ROCE  PROF · aceleración, v_set = 0 al pasar 75 m (como P1, caja hasta 100 m) t  95.04 m | |e| máx 0.83 m | roce  0.8 % del tiempo | completas 3/3
+OK    PROF · ACC como la P3 (est solo X y vx), coche delante a 0 m/s distancia mínima   6.0 m | v final  0.0 m/s
+OK    PROF · ACC como la P3 (est solo X y vx), coche delante a 5 m/s distancia mínima  13.5 m | v final  5.0 m/s
+OK    PROF · ACC como la P3 (est solo X y vx), coche delante a 10 m/s distancia mínima  21.0 m | v final 10.0 m/s
+OK    PROF · P4 y luego trébol sin borrar la pista guardada      t  16.31 s | |e| máx 0.58 m | roce  0.0 % del tiempo | completas 2/2
+OK    PROF · skidpad, círculo a izquierdas, 2 vueltas            t  10.42 s | |e| máx 0.55 m | roce  0.0 % del tiempo | completas 3/3
+OK    PROF · skidpad, círculo a derechas, 2 vueltas              t  10.44 s | |e| máx 0.54 m | roce  0.0 % del tiempo | completas 3/3
+   (informativo) pista en 8: el error se mide al punto más cercano y en el cruce salta de círculo
+INFO  P5 base · skidpad en 8, 12 s                               t  12.00 s | |e| máx 1.67 m | roce 11.7 % del tiempo | completas 0/1
+INFO  PROF · skidpad en 8, 12 s                                  t  12.00 s | |e| máx 3.41 m | roce 31.3 % del tiempo | completas 0/1
+OK    PROF · emergencia, obstáculo al 20 % de la pista           distancia mínima al obstáculo  22.7 m | v máx 15.0 m/s
+OK    PROF · emergencia, obstáculo al 35 % de la pista           distancia mínima al obstáculo  25.2 m | v máx 18.4 m/s
+OK    PROF · emergencia, obstáculo al 50 % de la pista           distancia mínima al obstáculo  27.2 m | v máx 21.9 m/s
+OK    PROF · emergencia, obstáculo al 75 % de la pista           distancia mínima al obstáculo  20.6 m | v máx 22.2 m/s
+OK    PROF · ADAS, coche delante a 4 m/s, a 15 m                 t  25.00 s | |e| máx 0.33 m | roce  0.0 % del tiempo | completas 1/1 | distancia mínima al de delante 11.1 m
+OK    PROF · ADAS, coche delante a 4 m/s, a 40 m                 t  25.00 s | |e| máx 0.62 m | roce  0.0 % del tiempo | completas 1/1 | distancia mínima al de delante 11.0 m
+OK    PROF · ADAS, coche delante a 6 m/s, a 15 m                 t  25.00 s | |e| máx 0.69 m | roce  0.0 % del tiempo | completas 1/1 | distancia mínima al de delante 13.6 m
+OK    PROF · ADAS, coche delante a 6 m/s, a 40 m                 t  25.00 s | |e| máx 0.70 m | roce  0.0 % del tiempo | completas 1/1 | distancia mínima al de delante 14.5 m
+OK    PROF · ADAS, coche delante a 10 m/s, a 15 m                t  25.00 s | |e| máx 0.70 m | roce  0.0 % del tiempo | completas 1/1 | distancia mínima al de delante 15.0 m
+OK    PROF · ADAS, coche delante a 10 m/s, a 40 m                t  25.00 s | |e| máx 0.70 m | roce  0.0 % del tiempo | completas 1/1 | distancia mínima al de delante 40.0 m
+
+--- COMO MI main.m (conos desde la pose real con p.sens.ci, odometría, perfil) ---
+OK    MAIN · Pure Pursuit, línea de los conos                    t  13.28 s | |e| máx 0.78 m | roce  0.0 % del tiempo | completas 3/3
+ROCE  MAIN · Pure Pursuit, conos, apagón GPS + sesgo             t  13.89 s | |e| máx 0.82 m | roce  0.2 % del tiempo | completas 3/3
+ROCE  MAIN · Pure Pursuit, línea completa                        t  13.37 s | |e| máx 0.88 m | roce  1.3 % del tiempo | completas 3/3
+   (informativo) Stanley con el perfil de velocidad: no es la configuración por defecto; sirve para ver hasta dónde llega
+INFO  MAIN · Stanley + perfil, línea de los conos                t  13.55 s | |e| máx 1.86 m | roce 13.0 % del tiempo | completas 2/3
+INFO  MAIN · Stanley + perfil + prealimentación, conos           t  13.43 s | |e| máx 1.10 m | roce  8.0 % del tiempo | completas 3/3
+INFO  MAIN · Stanley + perfil, línea completa                    t  13.54 s | |e| máx 1.55 m | roce  8.6 % del tiempo | completas 2/3
+INFO  MAIN · Stanley + perfil + prealimentación, completa        t  13.34 s | |e| máx 0.98 m | roce  1.4 % del tiempo | completas 3/3
+ROCE  MAIN · Pure Pursuit, conos en modo de la ficha (estimado)  t  13.38 s | |e| máx 1.26 m | roce  5.8 % del tiempo | completas 3/3
+OK    MAIN · Pure Pursuit, conos, sin perfil (8 m/s)             t  26.39 s | |e| máx 0.75 m | roce  0.0 % del tiempo | completas 3/3
+OK    MAIN · Stanley, conos, sin perfil (8 m/s)                  t  26.49 s | |e| máx 0.71 m | roce  0.0 % del tiempo | completas 3/3
+OK    MAIN · Stanley, línea completa, sin perfil (8 m/s)         t  26.55 s | |e| máx 0.57 m | roce  0.0 % del tiempo | completas 3/3
+OK    MAIN · Pure Pursuit, línea completa, sin perfil (8 m/s)    t  26.52 s | |e| máx 0.63 m | roce  0.0 % del tiempo | completas 3/3
+OK    MAIN · emergencia (como el apartado 6 de main.m)           distancia mínima al obstáculo  25.2 m | v máx 18.4 m/s
+
+RESUMEN: 54 casos | 0 FALLAN | 11 con algún roce (|e| > 0,8 m)
