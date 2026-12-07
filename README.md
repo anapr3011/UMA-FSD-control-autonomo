@@ -1,6 +1,6 @@
 # Proyecto Formula Student Driverless · Sistemas de Control de Vehículos
 
-**Autora:** Ana Pérez Ruiz
+**Autora:** Ana Pérez Ruiz  
 **Profundización:** Pure Pursuit frente a Stanley, siguiendo la línea central
 completa o una línea central local reconstruida con un sensor de conos
 (triangulación de Delaunay).
