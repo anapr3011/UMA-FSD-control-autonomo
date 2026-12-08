@@ -19,9 +19,7 @@ Código en MATLAB (probado en R2026b).
 | `pruebas/` | `comparar_profesor.m` (modelo base frente a mis módulos, y los vídeos) y `comprobar_casos.m` (batería de 54 casos), con sus resultados. |
 | `videos/` | Los cuatro vídeos antes/después hechos en MATLAB y su tabla de resultados. |
 
-Las prácticas de la asignatura (los `.mlx` de P1 a P5) **no se incluyen**: son
-material del profesor. Los módulos parten de las funciones de la P5 y todo lo
-que he añadido está marcado con la palabra `NUEVO`.
+Parte de un modelo base, todo lo que he añadido está marcado con la palabra `NUEVO`.
 
 ### Vídeos (modelo base de la P5 frente a mis módulos)
 
@@ -53,14 +51,14 @@ leen o crean, sus valores por defecto y qué pasa si el `main` no los define.
 - Todos los parámetros nuevos son **campos de `p`** (`p.ley`, `p.local`,
   `p.k_st`, `p.k_soft`, `p.k_ff`, `p.k_base`, `p.sens.*`, `p.vp.*`).
   **Ninguno es obligatorio.**
-- **Con el `p` de P5, sin ningún campo nuevo, se activa la configuración de
+- **Con el `p` de la Práctica 5, sin ningún campo nuevo, se activa la configuración de
   competición** (los valores por defecto de la sección 4):
   1. perfil de velocidad limitado por adherencia (a_lat = 12 m/s²) con
      anticipación, calculado sobre la pista que el `main` pasa a `controlLateral`;
   2. Pure Pursuit;
   3. línea local de los conos (Delaunay) si la pista es un circuito cerrado sin
      cruces; en una recta (aceleración) o en un 8 (skidpad), la pista completa.
-- **Para volver exactamente al comportamiento de la P5**, basta con añadir:
+- **Para volver exactamente al comportamiento de la Práctica 5**, basta con añadir:
 
 ```matlab
 p.vp.modo = 'no';   % velocidad constante ref.v_set
@@ -122,7 +120,7 @@ abierta, una pista en 8, un coche delante y un cambio de pista:
 
 ## 2. Funciones que entrego (carpeta `modulos`)
 
-Las firmas son las de P5. El `main` las llama en este orden en cada paso:
+Las firmas son las de la Práctica 5. El `main` las llama en este orden en cada paso:
 
 | Orden | Función (archivo) | Firma | Práctica | ¿La he cambiado? |
 |---|---|---|---|---|
@@ -399,17 +397,6 @@ los cuatro vídeos).
 
 Las carpetas `utilidades` y `pruebas` y `main.m` son solo para mis pruebas; el
 profesor no las necesita.
-
----
-
-## 8. Pendiente de confirmar con el profesor
-
-- Que las firmas de la sección 2 son las de su `main`.
-- Si permite los campos nuevos de `med` y `est` (sección 5). Si no, basta con
-  no usar `p.sens.desde = 'real'`.
-- Si permite el perfil de velocidad (es otra vía de la lista) y que esté activo por defecto.
-- Qué `path` y qué `ref.v_set` usa en cada prueba (no lo ha dicho; por eso las protecciones de la sección 1.2).
-- Si acepta el archivo nuevo `pistaCompartida.m` (variable `persistent`).
 
 ---
 
