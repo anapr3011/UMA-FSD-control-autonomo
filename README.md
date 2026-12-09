@@ -400,13 +400,13 @@ profesor no las necesita.
 
 ---
 
-## 9. Qué he simulado, qué resultados me han dado y qué casos he comprobado
+## 8. Qué he simulado, qué resultados me han dado y qué casos he comprobado
 
 Todo en MATLAB R2026b, salvo lo marcado como "réplica en Python" (una copia de
 estos mismos módulos que usé para probar muchas variantes rápido). "Error" es
 la distancia lateral del coche a la línea central. A 8 m/s salvo que se diga.
 
-### 9.1 Pure Pursuit frente a Stanley (posición real, sin EKF)
+### 8.1 Pure Pursuit frente a Stanley (posición real, sin EKF)
 
 **Caso base**, pista de P4:
 
@@ -440,7 +440,7 @@ con 6 m de memoria; a Pure Pursuit no le afecta (0,14 m).
 P4 0,71 / 0,25 · P4 horario 0,72 / 0,30 · trébol 0,46 / 0,58 · chicanes
 0,42 / 0,29 · riñón 0,53 / 0,34 · óvalo 0,74 / 0,30. Todas las vueltas completas.
 
-### 9.2 Con el EKF de la P5 y fallos de GPS (3 semillas)
+### 8.2 Con el EKF de la P5 y fallos de GPS (3 semillas)
 
 | Condición | Ley | Línea completa (medio / máx / vueltas) | Conos + odometría |
 |---|---|---|---|
@@ -453,7 +453,7 @@ P4 0,71 / 0,25 · P4 horario 0,72 / 0,30 · trébol 0,46 / 0,58 · chicanes
 | GPS con ruido de 1,5 m | Pure Pursuit | 0,38 / 1,22 m / 100 % | 0,13 / 0,69 m / 100 % |
 | GPS con ruido de 1,5 m | Stanley | 0,38 / 1,34 m / 67 % | 0,10 / 0,56 m / 100 % |
 
-### 9.3 Ir más rápido
+### 8.3 Ir más rápido
 
 - **Fallo encontrado:** el primer perfil de velocidad (vuelta de 13,3 s) se probó
   con un control de velocidad sencillo, sin límite de jerk. Con el ACC de la P5,
@@ -473,7 +473,7 @@ P4 0,71 / 0,25 · P4 horario 0,72 / 0,30 · trébol 0,46 / 0,58 · chicanes
   a_lat = 14 con 0,65 m de error (sin ella, 1,20 m).
 - **Resultado en MATLAB, como el `main` del profesor:** tabla de la sección 1.1.
 
-### 9.4 Batería de casos (MATLAB, `pruebas/comprobar_casos.m`)
+### 8.4 Batería de casos (MATLAB, `pruebas/comprobar_casos.m`)
 
 54 casos, cada uno con 1 a 6 semillas (el ruido de los sensores cambia con la
 semilla). Resultado completo en `pruebas/resultados_casos.txt`.
@@ -546,7 +546,7 @@ y en el círculo va bien. En un 8, el error se mide al punto más cercano de la
 pista y en el cruce salta de un círculo al otro, así que no es una medida fiable;
 además a 8 m/s constantes el modelo base también roza. Lo dejo como informativo.
 
-### 9.5 Ideas que probé y descarté
+### 8.5 Ideas que probé y descarté
 
 Las dos ideas para ir más rápido que más prometían aportan poco. Valen como
 "lo probé y lo descarté, por esto":
@@ -562,7 +562,7 @@ Las dos ideas para ir más rápido que más prometían aportan poco. Valen como
 
 ---
 
-## 10. Referencias
+## 9. Referencias
 
 1. R. C. Coulter, *Implementation of the Pure Pursuit Path Tracking Algorithm*,
    Carnegie Mellon University, CMU-RI-TR-92-01, 1992.
