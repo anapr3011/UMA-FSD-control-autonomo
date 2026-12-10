@@ -1,0 +1,9 @@
+PRUEBA DEL MODO MAPEO · 10-Dec-2026 20:19:09
+3 vueltas a la pista de la P4, p de la P5, 3 semillas. Tiempos de cada vuelta (media).
+
+GPS normal                           pista dada vueltas:  13.39   12.57   12.57 s | |e| máx 0.78 m | roce  0.0 %
+GPS normal                           sin pista  vueltas:  25.04   13.08   12.77 s | |e| máx 0.81 m | roce  0.0 %
+apagón 6-11 s (vuelta 1) + sesgo     pista dada vueltas:  13.99   12.57   12.58 s | |e| máx 0.81 m | roce  0.1 %
+apagón 6-11 s (vuelta 1) + sesgo     sin pista  vueltas:  24.10   13.33   13.07 s | |e| máx 0.91 m | roce  0.3 %
+apagón 25-30 s (vuelta 2) + sesgo    pista dada vueltas:  13.39   12.58   13.12 s | |e| máx 0.79 m | roce  0.0 %
+apagón 25-30 s (vuelta 2) + sesgo    sin pista  vueltas:  24.31   13.10   12.98 s | |e| máx 1.01 m | roce  0.3 %

@@ -16,7 +16,7 @@ Código en MATLAB (probado en R2026b).
 | `modulos/` | **El código del proyecto**: las funciones que se llaman desde el `main` (sección 2). |
 | `main.m` | Mi script central: simula una vuelta, compara Pure Pursuit y Stanley y prueba los módulos con `simularE4` de la P5. |
 | `utilidades/` | Pista, bucles de simulación y error lateral, para `main.m` y las pruebas. |
-| `pruebas/` | `comparar_profesor.m` (modelo base frente a mis módulos, y los vídeos) y `comprobar_casos.m` (batería de 54 casos), con sus resultados. |
+| `pruebas/` | `comparar_profesor.m` (modelo base frente a mis módulos, y los vídeos), `comprobar_casos.m` (batería de 54 casos) y `probar_mapeo.m` (varias vueltas sin dar la pista, sección 3.2), con sus resultados. |
 | `videos/` | Los cuatro vídeos antes/después hechos en MATLAB y su tabla de resultados. |
 
 Parte de un modelo base, todo lo que he añadido está marcado con la palabra `NUEVO`.
@@ -114,6 +114,11 @@ abierta, una pista en 8, un coche delante y un cambio de pista:
   pista guardada en `pistaCompartida` y los mide desde la posición REAL del coche.
   Así, con el `main` del profesor, la línea de los conos y la odometría siguen
   funcionando aunque falle el GPS.
+- **No llega la pista completa** (`path` vacío o con menos de 3 puntos): **modo
+  mapeo** (sección 3.2). El coche gira con la línea de los conos, la vuelta 1 va
+  a la velocidad que permite lo que ve el sensor y desde la vuelta 2 usa un perfil
+  de velocidad hecho con lo recorrido en la vuelta 1. Con la pista completa (el
+  `main` del profesor) este modo no se activa y nada cambia.
 - **La pista cambia** entre pruebas (aunque no se borre la memoria de MATLAB):
   el perfil se recalcula solo y `controlLateral` vuelve a mirar si la nueva
   pista es un circuito o un tramo abierto en cada llamada.
@@ -138,7 +143,7 @@ Cada archivo lleva dentro sus funciones auxiliares (funciones locales). Hay que
 
 | | |
 |---|---|
-| **Firma** | `pistaCompartida(path, local)` (guardar) · `[P, local] = pistaCompartida()` (leer) |
+| **Firma** | `pistaCompartida(path, local)` (guardar) · `[P, local] = pistaCompartida()` (leer) · en modo mapeo también `pistaCompartida(path, local, vista)` y `[P, local, vista] = pistaCompartida()` |
 | **Quién lo llama** | `controlLateral` guarda en cada paso la pista y si usa la línea de los conos (`local`); `controlLongitudinal` lee la pista (perfil de velocidad) y `sensores` lee las dos cosas (para colocar y medir los conos). El `main` **no** tiene que llamarla. |
 | **Por qué existe** | El perfil de velocidad está en `controlLongitudinal`, pero ese módulo no recibe la pista: solo `controlLateral` la recibe (argumento `path`). Como el `main` del profesor no define `p.path`, hace falta otra forma de pasarla sin cambiar las firmas. |
 | **Cómo funciona** | Una variable `persistent` de MATLAB: conserva su valor entre llamadas a la función. |
@@ -174,6 +179,8 @@ Solo usa MATLAB base (sin toolboxes). Probado en MATLAB R2026b.
    curva, con κ medida sobre `p.k_base` metros y el gradiente de subviraje `Kus`
    del modelo de P2. Permite curvas más rápidas.
 6. **Guarda la pista** en `pistaCompartida` para el perfil de velocidad.
+7. **Sin pista completa** (`path` vacío): sigue siempre la línea de los conos y
+   guarda en `pistaCompartida` lo que ve, en ejes del coche (sección 3.2).
 
 ### 3.1 Cómo hice el sensor de conos
 
@@ -227,6 +234,48 @@ al seguimiento.
 
 ---
 
+### 3.2 Modo mapeo: varias vueltas sin que nadie dé la pista
+
+En el Trackdrive real de Formula Student Driverless el coche no conoce el
+circuito: en la primera vuelta lo recorre con lo que ven sus sensores y lo
+mapea, y en las siguientes usa ese mapa para ir más rápido. Las prácticas no
+hacen esto: el `main` siempre pasa la línea central completa (`path`).
+
+Mis módulos lo hacen **solo si el `main` no da la pista completa** (`path`
+vacío o con menos de 3 puntos, y los conos en `p.sens.ci` y `p.sens.cd`). Con
+la pista completa, como en el `main` del profesor, no se activa.
+
+**Para girar no hace falta mapa.** `controlLateral` sigue en todas las vueltas
+la línea que reconstruyen los conos (sección 3.1), igual que ahora.
+
+**Para la velocidad, sí.** Sin mapa el coche solo sabe lo que ve, unos 10 m por
+delante. Para frenar de 24 m/s a los 7 m/s de la curva cerrada hacen falta unos
+33 m, así que no puede ir rápido sin saber lo que viene. `controlLongitudinal`:
+
+1. **Vuelta 1 (exploración).** La velocidad objetivo es la más alta desde la que
+   se puede frenar a tiempo para todos los puntos que se ven (cada uno con su
+   velocidad de curva, `v² = a_lat/κ`) y llegar a `v_explora` = 8 m/s al final
+   de lo visto, porque detrás puede haber cualquier curva. Se descuenta lo que
+   el coche recorre antes de empezar a frenar (`vx·t_prev`), por el jerk del ACC.
+2. **Mientras, se hace el mapa.** En cada paso se apunta la curvatura que hace
+   el coche, `κ = r/vx` (giróscopo entre velocidad), en tramos de 0,5 m de
+   metros recorridos. No hace falta el GPS para esto.
+3. **Fin de la vuelta.** Cuando el coche pasa a menos de 4 m de la salida (según
+   el EKF) tras haber recorrido más de 30 m. Con ese mapa (curvatura suavizada
+   en 3 m) se calcula el perfil de velocidad con las mismas pasadas que con la
+   pista completa (`perfilCurvatura`).
+4. **Vueltas 2 y siguientes.** La velocidad sale del perfil del mapa según los
+   metros recorridos desde la salida, con la anticipación de siempre y 2 m de
+   margen por si la vuelta no cuadra al metro. Si el EKF no detecta la salida,
+   la vuelta se cierra igualmente al pasar 10 m de la longitud de la vuelta 1.
+
+Probé también lo contrario: girar siguiendo el mapa de la vuelta 1 en vez de
+los conos. Sale peor (sección 8.6), porque el mapa se construye con la posición
+del EKF y queda desplazado hasta 1 m. Por eso el mapa solo se usa para la
+velocidad.
+
+Resultados en la sección 8.5. Para probarlo: `cd pruebas` y `probar_mapeo`.
+
 ## 4. Parámetros NUEVOS (todos son campos de `p`, ninguno obligatorio)
 
 Si el `main` no define un campo, la función usa el valor de la columna
@@ -276,6 +325,10 @@ Activo por defecto. Se apaga con `p.vp.modo = 'no'`.
 | `p.vp.a_acel` | número | m/s² | `6` | Aceleración con la que se cuenta al salir de una curva. |
 | `p.vp.t_prev` | número | s | `0.6` | Anticipación: la velocidad objetivo es la mínima del perfil en los próximos `vx·t_prev` metros. Hace falta porque el ACC limita el jerk y tarda ~0,8 s en pasar de acelerar a frenar. |
 | `p.vp.f_sin_gps` | número | — | `0.85` | Si lleva más de 1 s sin GPS, la velocidad objetivo se multiplica por este factor. |
+| `p.vp.v_explora` | número | m/s | `8` | Modo mapeo, vuelta 1: velocidad a la que tiene que poder llegar al final de lo que ve. |
+| `p.vp.ds_mapa` | número | m | `0.5` | Modo mapeo: largo de cada tramo del mapa de curvatura. |
+| `p.vp.suav_mapa` | número | m | `3` | Modo mapeo: longitud de la media móvil que suaviza la curvatura del mapa. |
+| `p.vp.margen_mapa` | número | m | `2` | Modo mapeo, vueltas 2+: metros que se miran de más, además de la anticipación. |
 
 La pista del perfil es `p.path` si existe; si no, la que `controlLateral` guardó
 en `pistaCompartida` (sección 2.1). Si la pista se cierra, el perfil es de
@@ -290,6 +343,9 @@ entonces la velocidad objetivo es `ref.v_set`, como en P3/P5.
 | `p.sens.ci` | matriz N×2 | `sensores` | `p.local = true` y `p.sens.desde = 'real'` | Posiciones [X Y] de los conos izquierdos | `p.sens.ci = cono_izq(1:paso:end,:);` |
 | `p.sens.cd` | matriz N×2 | `sensores` | igual | Posiciones [X Y] de los conos derechos | `p.sens.cd = cono_der(1:paso:end,:);` |
 | `p.path` | matriz N×2 | `controlLongitudinal` | Opcional: si no existe, se usa la pista guardada en `pistaCompartida` | Línea central de la pista | `p.path = centro;` |
+
+Para el **modo mapeo** (sección 3.2) el `main` pone los conos en `p.sens.ci` y
+`p.sens.cd` y llama a `controlLateral(est, zeros(0,2), p, mem)`: sin pista.
 
 `paso` es cada cuántos puntos de la pista se pone un cono (en la pista de
 P4/P5, `paso = 4` da unos 3,4 m entre conos).
@@ -362,6 +418,7 @@ hace, la función lo crea). El resto lo crea y usa la propia función:
 | `mem.s` | Por dónde va el coche a lo largo de la pista (m), por odometría. |
 | `mem.t_sin` | Tiempo seguido sin GPS (s). |
 | `mem.t_fiable` | Tiempo seguido con GPS (s); con más de 2 s se corrige `mem.s` hacia el EKF. |
+| `mem.mapa` | Solo en modo mapeo: salida (`x0`, `y0`), metros de la vuelta (`s`), número de vuelta (`vuelta`), suma y número de curvaturas por tramo (`ksum`, `n`), perfil del mapa (`perfil`) y longitud de la vuelta 1 (`L`). |
 
 ---
 
@@ -384,7 +441,7 @@ proyecto_modular/
 ├── README.md
 ├── modulos/          las funciones que entrego (sección 2)
 ├── utilidades/       pista, bucles de simulación y error lateral
-└── pruebas/          comparar_profesor.m (antes/después + vídeos) y comprobar_casos.m (batería, sección 9.4)
+└── pruebas/          comparar_profesor.m (antes/después + vídeos), comprobar_casos.m (batería, sección 8.4) y probar_mapeo.m (sección 8.5)
 ```
 
 1. Abrir MATLAB en la carpeta `proyecto_modular`.
@@ -392,8 +449,8 @@ proyecto_modular/
    compara las leyes y comprueba la compatibilidad con `simularE4` de P5.
 
 Para repetir las comprobaciones: `cd pruebas` y ejecutar `comprobar_casos`
-(unos 8 min; escribe `resultados_casos.txt`) o `comparar_profesor` (tabla 1.1 y
-los cuatro vídeos).
+(unos 8 min; escribe `resultados_casos.txt`), `comparar_profesor` (tabla 1.1 y
+los cuatro vídeos) o `probar_mapeo` (unos 6 min; escribe `resultados_mapeo.txt`).
 
 Las carpetas `utilidades` y `pruebas` y `main.m` son solo para mis pruebas; el
 profesor no las necesita.
@@ -546,7 +603,29 @@ y en el círculo va bien. En un 8, el error se mide al punto más cercano de la
 pista y en el cruce salta de un círculo al otro, así que no es una medida fiable;
 además a 8 m/s constantes el modelo base también roza. Lo dejo como informativo.
 
-### 8.5 Ideas que probé y descarté
+### 8.5 Modo mapeo: tres vueltas sin dar la pista (MATLAB, `pruebas/probar_mapeo.m`)
+
+Pista de la P4, `p` de la P5, 3 semillas, media de cada vuelta. "Pista dada" es
+como el `main` del profesor; "sin pista", el modo mapeo de la sección 3.2. El
+error se mide respecto a la línea central real.
+
+| Caso | Pista | Vuelta 1 | Vuelta 2 | Vuelta 3 | Error máx. | Roce |
+|---|---|---|---|---|---|---|
+| GPS normal | dada | 13,39 s | 12,57 s | 12,57 s | 0,78 m | 0,0 % |
+| GPS normal | sin pista | 25,04 s | 13,08 s | 12,77 s | 0,81 m | 0,0 % |
+| Apagón 6–11 s (vuelta 1) + sesgo | dada | 13,99 s | 12,57 s | 12,58 s | 0,81 m | 0,1 % |
+| Apagón 6–11 s (vuelta 1) + sesgo | sin pista | 24,10 s | 13,33 s | 13,07 s | 0,91 m | 0,3 % |
+| Apagón 25–30 s (vuelta 2) + sesgo | dada | 13,39 s | 12,58 s | 13,12 s | 0,79 m | 0,0 % |
+| Apagón 25–30 s (vuelta 2) + sesgo | sin pista | 24,31 s | 13,10 s | 12,98 s | 1,01 m | 0,3 % |
+
+- **Vuelta 1:** sin mapa va casi al doble de tiempo (unos 25 s, como el modelo
+  base a 8 m/s), porque solo puede ir tan rápido como le deja frenar lo que ve.
+- **Vueltas 2 y 3:** con el mapa de la vuelta 1 se queda a 0,2–0,5 s de tener la
+  pista completa, y completa todas las vueltas sin salirse, también con apagones
+  de GPS. El mapa no depende del GPS: es curvatura frente a metros recorridos.
+- Con apagón hay algún roce leve (error máximo 0,91–1,01 m, el 0,3 % del tiempo).
+
+### 8.6 Ideas que probé y descarté
 
 Las dos ideas para ir más rápido que más prometían aportan poco. Valen como
 "lo probé y lo descarté, por esto":
@@ -558,6 +637,7 @@ Las dos ideas para ir más rápido que más prometían aportan poco. Valen como
 | Stanley con la línea de los conos a alta velocidad | Peor que Pure Pursuit, incluso con prealimentación | La curvatura de una línea local con ruido es poco fiable. Por eso la ley por defecto es Pure Pursuit. |
 | Stanley con el perfil de velocidad (a_lat = 12) | Sin prealimentación se sale en 1 de 3 vueltas; con ella completa pero roza (hasta 1,10 m) | A esa velocidad Pure Pursuit es más estable (0,78 m). Stanley queda para velocidad moderada, donde es más preciso. |
 | Odometría con conos medidos desde la pose del EKF (modo de la ficha) | El error máximo sube de 0,92 a 1,11 m | Mezcla dos poses distintas. La odometría solo se usa con conos medidos desde la pose real. |
+| Girar siguiendo el mapa de la vuelta 1 (y la trazada optimizada sobre él), corrigiendo la pose con los conos (réplica en Python) | La vuelta baja como mucho de 13,28 a 13,09 s, pero roza el 2,7 % del tiempo (0,1 % siguiendo los conos); sin corregir, hasta 1,60 m de error | El mapa se hace con la posición del EKF y queda desplazado hasta 1,1 m (4 m si falla el GPS en la vuelta 1). Por eso en el modo mapeo se gira con los conos y el mapa solo se usa para la velocidad. |
 | Sensor en el modo de la ficha con el `main` del profesor | Con apagón de GPS + sesgo se salía en 3 de 3 vueltas (hasta 9,7 m) | Los conos se movían con el error del EKF. Ahora `sensores` los coloca con `pistaCompartida` y los mide desde la pose real: 3 de 3 vueltas, 0,76 m. |
 
 ---

@@ -5,6 +5,10 @@
 %        existe, de la que guarda controlLateral en pistaCompartida.m.
 %        Con anticipación p.vp.t_prev para que el ACC con jerk limitado frene a tiempo.
 %        Se apaga con p.vp.modo = 'no' (velocidad constante ref.v_set, como en P5).
+% NUEVO: modo mapeo, solo si el main NO da la pista completa (path vacío). Vuelta 1:
+%        velocidad limitada por lo que ve el sensor, mientras se apunta la curvatura
+%        recorrida; desde la vuelta 2, perfil de velocidad hecho con esa curvatura.
+%        Con la pista completa (main del profesor) no cambia nada.
 % ========== FUNCIÓN PRINCIPAL (del profesor, P3/P5; lo mío va marcado con NUEVO) ==========
 function [Fx, mem] = controlLongitudinal(est, ref, p, mem)
 % Implementación: ACC por intervalo de tiempo constante
@@ -70,7 +74,12 @@ function [v_obj, mem] = velocidadObjetivo(est, ref, p, mem)
     if ~strcmp(vp.modo, 'completo'), return; end       % sin perfil: como en P3/P5
     % ¿Qué pista? La del main (p.path) o la que guardó controlLateral
     if isfield(p, 'path'), P = p.path; else, P = pistaCompartida(); end
-    if size(P,1) < 3, return; end                       % aún no hay pista (primer paso): v_set
+    if size(P,1) < 3 % no hay pista completa
+        [~, ~, vista] = pistaCompartida(); % NUEVO: lo que ve el sensor (solo se guarda en modo mapeo)
+        if isempty(vista) && ~isfield(mem, 'mapa'), return; end % primer paso de una prueba normal: v_set, como antes
+        [v_obj, mem] = velocidadMapeo(est, p, mem, vp, vista); % NUEVO: modo mapeo
+        return;
+    end
     % El perfil se calcula una vez por pista y se guarda; si la pista cambia, se rehace
     if ~isfield(mem, 'vpath') || ~isequal(mem.vpath, P)
         mem.vpath = P; % guarda con qué pista se calculó el perfil
@@ -117,7 +126,11 @@ end
 
 % ---------- NUEVO: valores por defecto del perfil ----------
 function vp = completarPerfil(vp)
-    d = struct('modo', 'completo', 'v_top', 25, 'a_lat', 12, 'a_fren', 8, 'a_acel', 6, 't_prev', 0.6, 'f_sin_gps', 0.85); % valores por defecto: perfil activo, a_lat = 12 m/s², anticipación 0,6 s, 85 % sin GPS
+    d = struct('modo', 'completo', 'v_top', 25, 'a_lat', 12, 'a_fren', 8, 'a_acel', 6, 't_prev', 0.6, 'f_sin_gps', 0.85, ...
+               'v_explora', 8, 'ds_mapa', 0.5, 'suav_mapa', 3, 'margen_mapa', 2); % valores por defecto: perfil activo, a_lat = 12 m/s², anticipación 0,6 s, 85 % sin GPS
+    % NUEVO (modo mapeo): v_explora = velocidad para lo que aún no se ve (la de las prácticas, 8 m/s);
+    % el mapa apunta la curvatura cada ds_mapa = 0,5 m, la suaviza en suav_mapa = 3 m
+    % y mira margen_mapa = 2 m más allá de la anticipación (por si la vuelta no cuadra al metro)
     f = fieldnames(d); % lista de nombres: 'modo', 'v_top', ...
     for k = 1:numel(f) % recorre la lista
         if ~isfield(vp, f{k}), vp.(f{k}) = d.(f{k}); end % si falta ese campo, copia el valor por defecto
@@ -151,6 +164,13 @@ end
 % (recta de aceleración): no se da la vuelta y el coche se para al final.
 function v = perfilPista(c, vp, cerrada)
     [k, ds] = curvaturaLinea(c, cerrada); % curvatura de cada punto y longitud de cada tramo
+    v = perfilCurvatura(k, ds, vp, cerrada); % NUEVO: las pasadas van aparte para usarlas también con el mapa
+end
+
+% ---------- NUEVO: perfil a partir de la curvatura (pista completa o mapa de la vuelta 1) ----------
+% k: curvatura de cada punto; ds: metros de cada tramo (uno por punto, o un solo valor si todos miden igual)
+function v = perfilCurvatura(k, ds, vp, cerrada)
+    if isscalar(ds), ds = ds*ones(size(k)); end % mapa: todos los tramos miden ds_mapa
     % 1) Límite en curva: v^2/R <= a_lat  ->  v <= sqrt(a_lat/|k|)
     v = min(vp.v_top, sqrt(vp.a_lat ./ max(abs(k), 1e-6)));
     % max(abs(k), 1e-6) evita dividir por 0 en las rectas; min(v_top, ...) limita la velocidad en recta
@@ -181,4 +201,73 @@ function v = perfilPista(c, vp, cerrada)
             % igual que arriba, con el punto anterior i-1
         end
     end
+end
+
+% ---------- NUEVO: modo mapeo (el main no da la pista completa) ----------
+% Vuelta 1: no se sabe cómo sigue la pista, así que la velocidad es la que permite
+% frenar a tiempo para todo lo que ve el sensor (y llegar a v_explora al final de
+% lo visto). Mientras, se apunta la curvatura que va haciendo el coche (giróscopo
+% entre velocidad: kappa = r/vx) frente a los metros recorridos. Eso es el mapa.
+% Al volver a la salida, con ese mapa se calcula el perfil de velocidad (las mismas
+% pasadas que con la pista completa) y desde la vuelta 2 se usa por metros recorridos.
+% Para girar no hace falta mapa: controlLateral sigue siempre la línea de los conos.
+function [v_obj, mem] = velocidadMapeo(est, p, mem, vp, vista)
+    vx = max(est.vx, 0); % velocidad del coche (sin valores negativos)
+    if ~isfield(est, 'r'), est.r = 0; end % sin giróscopo en est: curvatura 0
+    if ~isfield(mem, 'mapa') % primera llamada: se apunta la salida (donde dice el EKF)
+        mem.mapa = struct('x0', est.X, 'y0', est.Y, 's', 0, 'vuelta', 1, 'ksum', zeros(0,1), ...
+                          'n', zeros(0,1), 'dprev', inf, 'perfil', [], 'L', 0);
+    end
+    m = mem.mapa; % copia corta para escribir menos
+    m.s = m.s + vx*p.dt; % metros recorridos en esta vuelta (odometría)
+    if m.vuelta == 1 % vuelta 1: se apunta la curvatura en el tramo de 0,5 m en el que está el coche
+        b = floor(m.s/vp.ds_mapa) + 1; % número de tramo
+        if b > numel(m.n), m.ksum(b,1) = 0; m.n(b,1) = 0; end % tramo nuevo: se crea a 0
+        m.ksum(b) = m.ksum(b) + est.r/max(vx, 1); % suma de curvaturas (r/vx; a menos de 1 m/s se usa 1 para no dividir por casi 0)
+        m.n(b) = m.n(b) + 1; % cuántas medidas hay en ese tramo
+    end
+    % ¿Vuelta terminada? Pasa a menos de 4 m de la salida y empieza a alejarse
+    % (justo ha pasado por el punto más cercano). Solo después de 30 m, para no
+    % cerrar la vuelta nada más salir.
+    d = hypot(est.X - m.x0, est.Y - m.y0); % distancia a la salida según el EKF
+    cierre = m.s > 30 && d < 4 && d > m.dprev;
+    if ~isempty(m.perfil) && m.s > m.L + 10, cierre = true; end % por si el EKF falla: 10 m más que la vuelta 1
+    m.dprev = d; % para comparar en el paso siguiente
+    if cierre
+        if m.vuelta == 1 % al acabar la vuelta 1: mapa -> perfil
+            n = m.n;  k = m.ksum ./ max(n, 1); % curvatura media de cada tramo
+            vacio = n == 0; % tramos sin medidas (si el coche pasó muy rápido por ellos)
+            if any(vacio), k(vacio) = interp1(find(~vacio), k(~vacio), find(vacio), 'linear', 'extrap'); end % se rellenan con los vecinos
+            w = max(1, round(vp.suav_mapa/vp.ds_mapa)); % suavizado: media de 3 m (6 tramos)
+            kk = [k(end-w+1:end); k; k(1:w)]; % se añaden los extremos dando la vuelta (es un circuito)
+            kk = movmean(kk, w);  k = kk(w+1:end-w); % media móvil y se quitan los añadidos
+            m.perfil = perfilCurvatura(k, vp.ds_mapa, vp, true); % mismas pasadas que con la pista completa
+            m.L = m.s; % longitud de la vuelta
+        end
+        m.vuelta = m.vuelta + 1;  m.s = 0; % empieza la vuelta siguiente desde 0 m
+    end
+    if isempty(m.perfil) % vuelta 1: lo que deja frenar a tiempo lo que se ve
+        v_obj = velocidadVista(vista, vx, vp);
+    else % vueltas 2 y siguientes: perfil del mapa, con anticipación y margen (como con la pista)
+        g = ((1:numel(m.perfil))' - 1)*vp.ds_mapa; % metros de cada tramo desde la salida
+        dist = mod(g - m.s, m.L); % metros por delante del coche (da la vuelta)
+        v_obj = min(m.perfil(dist <= max(vx, 1)*vp.t_prev + vp.margen_mapa)); % la más baja de lo que viene
+    end
+    mem.mapa = m; % se guarda para el paso siguiente
+end
+
+% ---------- NUEVO: vuelta 1 del modo mapeo: velocidad según lo que se ve ----------
+% Para cada punto visto: la velocidad máxima de su curva (v^2 = a_lat/kappa) y lo
+% que se puede frenar hasta llegar a él. Al final de lo visto se supone lo peor
+% razonable: hay que llegar a v_explora (8 m/s, la de las prácticas).
+function v_obj = velocidadVista(vista, vx, vp)
+    v_obj = vp.v_explora; % sin línea vista: despacio
+    if size(vista,1) < 3, return; end % hacen falta 3 puntos para la curvatura
+    [k, ds] = curvaturaLinea(vista, false); % curvatura de la línea vista (tramo abierto)
+    k = movmean(k, 5); % suavizada: la línea de los conos tiene algo de ruido
+    d = [0; cumsum(ds)] + hypot(vista(1,1), vista(1,2)); % metros del coche a cada punto
+    vc = min(vp.v_top, sqrt(vp.a_lat ./ max(abs(k), 1e-6))); % velocidad de curva en cada punto
+    vc(end) = min(vc(end), vp.v_explora); % al final de lo visto: v_explora
+    d_ef = max(d - vx*vp.t_prev, 0); % se descuenta lo que se recorre antes de empezar a frenar (jerk del ACC)
+    v_obj = min(sqrt(vc.^2 + 2*vp.a_fren*d_ef)); % la más alta desde la que se llega a tiempo a todos los puntos
 end

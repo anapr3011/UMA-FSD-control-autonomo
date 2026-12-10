@@ -1,4 +1,4 @@
-COMPROBACIÓN DE CASOS · 06-Dec-2026 20:15:59
+COMPROBACIÓN DE CASOS · 10-Dec-2026 20:26:03
 OK = sin errores, completa y |e| < 1,5 m | ROCE = algún momento con |e| > 0,8 m
 
 --- REFERENCIA: modelo base de la P5 ---

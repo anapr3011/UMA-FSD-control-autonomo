@@ -10,6 +10,9 @@
 %  no los trae, así que los valores por defecto son la configuración de la
 %  competición: Pure Pursuit, línea de los conos con odometría (si la pista es
 %  un circuito sin cruces) y la pista compartida con controlLongitudinal.
+%  NUEVO (modo mapeo): si el main no pasa la pista (path vacío o con menos de 3
+%  puntos), el coche solo puede seguir la línea de los conos, y la guarda en
+%  pistaCompartida para que controlLongitudinal sepa hasta dónde ve.
 
 % ========== FUNCIÓN PRINCIPAL (del profesor, P4; lo mío va marcado con NUEVO) ==========
 function [delta, mem] = controlLateral(est, path, p, mem)
@@ -28,6 +31,8 @@ function [delta, mem] = controlLateral(est, path, p, mem)
     % NUEVO: guarda la pista que nos pasa el main para que controlLongitudinal
     % pueda calcular el perfil de velocidad (él no recibe la pista). Ver pistaCompartida.m.
     pistaCompartida(path);
+    sin_pista = size(path,1) < 3; % NUEVO: el main no da la pista completa (modo mapeo)
+    path_main = path;             % NUEVO: la pista tal como llega del main (path se sustituye abajo por la línea vista)
 
     % NUEVO: p.local = 'auto' (por defecto). Decide una sola vez, mirando la pista:
     %   - circuito cerrado y sin cruces (autocross, trackdrive) -> línea de los conos
@@ -38,6 +43,7 @@ function [delta, mem] = controlLateral(est, path, p, mem)
         % la primera vez mira si la pista es un circuito sin cruces y lo guarda en mem.local_auto (true o false)
         p.local = mem.local_auto; % a partir de aquí p.local ya es true o false
     end
+    if sin_pista, p.local = true; end % NUEVO: sin pista completa solo se puede seguir lo que ven los conos
     % NUEVO: guarda también si se usa la línea de los conos, para que sensores sepa
     % si tiene que medirlos desde la posición real (con el main del profesor no hay
     % otra forma de decírselo).
@@ -72,13 +78,24 @@ function [delta, mem] = controlLateral(est, path, p, mem)
     % En un circuito, al llegar al final se vuelve al principio. En una recta abierta
     % (aceleración) no: si no, Pure Pursuit buscaría el objetivo detrás del coche.
     % Se mira en cada llamada, así sirve también si el main cambia de pista.
-    cerrada = hypot(path(end,1)-path(1,1), path(end,2)-path(1,2)) <= 3*median(hypot(diff(path(:,1)), diff(path(:,2)))); % antes era siempre true (como en P4)
+    if sin_pista
+        cerrada = false; % NUEVO: sin pista no hay circuito que cerrar (solo la línea vista)
+    else
+        cerrada = hypot(path(end,1)-path(1,1), path(end,2)-path(1,2)) <= 3*median(hypot(diff(path(:,1)), diff(path(:,2)))); % antes era siempre true (como en P4)
+    end
     % NUEVO: con p.local, la referencia es la línea que reconstruye el sensor
     if ~isfield(mem, 'delta_prev'), mem.delta_prev = 0; end % la primera vez, el volante anterior es 0
     if p.local %seguía la pista completa y ahora la línea que ve el sensor
         [path, mem] = lineaDelSensor(est, path, p, mem); %devuelve solo los metros 
         % de línea central que el coche "ve" con los conos. 
         cerrada = false; %esa línea no es un circuito cerrado
+        if sin_pista % NUEVO (modo mapeo): guarda lo que se ve, en ejes del coche, para el perfil de velocidad
+            c = cos(mem.pose(3));  sn = sin(mem.pose(3)); % coseno y seno del rumbo del coche
+            dx = path(:,1) - mem.pose(1);  dy = path(:,2) - mem.pose(2); % del coche a cada punto de la línea
+            vista = [c*dx + sn*dy, -sn*dx + c*dy]; % x: cuánto está por delante, y: cuánto a la izquierda
+            vista = vista(vista(:,1) > -1, :); % solo lo que está por delante (la cola de 6 m queda detrás)
+            pistaCompartida(path_main, true, vista); % la guarda junto a la pista (vacía) y el modo local
+        end
         %Si aún no hay al menos 2 puntos, repite anterior.
         if size(path,1) < 2
             delta = mem.delta_prev;  return; % sale de la función con el volante anterior
@@ -142,11 +159,15 @@ function [linea, mem] = lineaDelSensor(est, path, p, mem)% recibe en orden:
 % estado del coche(conos medidos), pista competa, parámetros, memoria del controlador lateral
     
     if ~isfield(mem, 'n')% Si la memoria todavía no tiene n(contador que se crea aquí mismo, así que solo se cumple en la 1era llamada)
+        if size(path,1) >= 3 % NUEVO: sin pista (modo mapeo) no se pueden colocar conos aquí; llegan de sensores
         [ci, cd] = conosDesdePista(path, p.sens.ancho);% Coloca un cono a cada lado de cada punto de la pista
         % ci : conos izquierdos . cd : derechos .
        
         paso = pasoConos(path, p.sens.sep);% Un cono en cada punto sería irreal,calcula cada cuántos puntos poner un cono para que queden a unos 3,5 m (sep)
         mem.cono_izq = ci(1:paso:end, :);  mem.cono_der = cd(1:paso:end, :); %Se queda con uno de cada 4(paso) conos y los guarda en memoria para no recalcularlos.
+        else
+            mem.cono_izq = zeros(0,2);  mem.cono_der = zeros(0,2); % NUEVO: ningún cono propio
+        end
         mem.linea = zeros(0,2);  %la línea que ve el coche. Al principio está vacía: zeros.
         mem.n = 0; %pone el contador de llamadas a 0.
         mem.nsens = max(1, round(p.sens.dt/p.dt)); %cada cuántos pasos de simulación mide el sensor.
