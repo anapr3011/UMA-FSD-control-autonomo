@@ -41,13 +41,13 @@ function med = sensores(z, u, p, k)
     s = struct();  if isfield(p, 'sens'), s = p.sens; end % parámetros del sensor (si los hay)
     s = completarSensor(s); % rellena los que falten con los valores por defecto
     [P, local_auto] = pistaCompartida(); % pista y decisión de controlLateral
-    if isfield(p, 'local') && (islogical(p.local) || isnumeric(p.local))
+    if isfield(p, 'local') && (islogical(p.local) || isnumeric(p.local)) % el main fija p.local a true o false
         usar = isequal(p.local, true) || isequal(p.local, 1); % el main dice true/false
     else
         usar = local_auto; % 'auto' o sin definir: lo que decidió controlLateral
     end
-    if usar && strcmp(s.desde, 'real')
-        if isfield(s, 'ci') && isfield(s, 'cd')
+    if usar && strcmp(s.desde, 'real') % hay que medir conos desde la posición real
+        if isfield(s, 'ci') && isfield(s, 'cd') % el main ha puesto los conos
             ci = s.ci;  cd = s.cd; % conos que define el main
         elseif size(P,1) >= 3 && k > 1 % en el primer paso aún no hay pista de esta prueba
             [ci, cd] = conosDesdePista(P, s.ancho); % un cono a cada lado de cada punto

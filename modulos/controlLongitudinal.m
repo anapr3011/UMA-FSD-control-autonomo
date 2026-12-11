@@ -78,7 +78,7 @@ function [v_obj, mem] = velocidadObjetivo(est, ref, p, mem)
         [~, ~, vista] = pistaCompartida(); % NUEVO: lo que ve el sensor (solo se guarda en modo mapeo)
         if isempty(vista) && ~isfield(mem, 'mapa'), return; end % primer paso de una prueba normal: v_set, como antes
         [v_obj, mem] = velocidadMapeo(est, p, mem, vp, vista); % NUEVO: modo mapeo
-        return;
+        return; % en modo mapeo no se usa nada de lo de abajo
     end
     % El perfil se calcula una vez por pista y se guarda; si la pista cambia, se rehace
     if ~isfield(mem, 'vpath') || ~isequal(mem.vpath, P)
@@ -97,7 +97,7 @@ function [v_obj, mem] = velocidadObjetivo(est, ref, p, mem)
     % desvían. Solo se corrige hacia el EKF cuando el GPS lleva más de 2 s funcionando.
     Ltot = mem.sacum(end);  N = size(P,1); % longitud de la pista y número de puntos
     if isnan(mem.s) % primera vez con esta pista: se empieza donde dice el EKF
-        mem.s = mem.sacum(i_ekf);  mem.t_sin = 0;  mem.t_fiable = 10;
+        mem.s = mem.sacum(i_ekf);  mem.t_sin = 0;  mem.t_fiable = 10; % arranca donde dice el EKF y con el GPS dado por fiable
     end
     mem.s = mem.s + max(est.vx, 0)*p.dt; % metros recorridos en este paso
     if mem.vcerrada, mem.s = mod(mem.s, Ltot); else, mem.s = min(mem.s, mem.sacum(N)); end % en un circuito da la vuelta
@@ -107,7 +107,7 @@ function [v_obj, mem] = velocidadObjetivo(est, ref, p, mem)
         d = mem.sacum(i_ekf) - mem.s; % diferencia entre lo que dice el EKF y la odometría
         if mem.vcerrada, d = mod(d + Ltot/2, Ltot) - Ltot/2; end % la diferencia más corta, dando la vuelta
         mem.s = mem.s + 0.01*d; % corrige un 1 % en cada paso
-        if mem.vcerrada, mem.s = mod(mem.s, Ltot); end
+        if mem.vcerrada, mem.s = mod(mem.s, Ltot); end % en un circuito, que siga entre 0 y la longitud de la pista
     end
     [~, i] = min(abs(mem.sacum(1:N) - mem.s)); % i: punto de la pista por el que va el coche
     % NUEVO: anticipación. Este ACC limita el jerk y tarda ~0,8 s en pasar de
@@ -175,7 +175,7 @@ function v = perfilCurvatura(k, ds, vp, cerrada)
     v = min(vp.v_top, sqrt(vp.a_lat ./ max(abs(k), 1e-6)));
     % max(abs(k), 1e-6) evita dividir por 0 en las rectas; min(v_top, ...) limita la velocidad en recta
     N = numel(v); % número de puntos
-    if cerrada
+    if cerrada % circuito: el final enlaza con el principio
         for pasada = 1:2 % dos pasadas, para que el límite se propague bien al dar la vuelta
             % 2) Hacia atrás: hay que poder frenar a tiempo antes de cada curva
             for i = N:-1:1
@@ -233,7 +233,7 @@ function [v_obj, mem] = velocidadMapeo(est, p, mem, vp, vista)
     cierre = m.s > 30 && d < 4 && d > m.dprev;
     if ~isempty(m.perfil) && m.s > m.L + 10, cierre = true; end % por si el EKF falla: 10 m más que la vuelta 1
     m.dprev = d; % para comparar en el paso siguiente
-    if cierre
+    if cierre % vuelta terminada
         if m.vuelta == 1 % al acabar la vuelta 1: mapa -> perfil
             n = m.n;  k = m.ksum ./ max(n, 1); % curvatura media de cada tramo
             vacio = n == 0; % tramos sin medidas (si el coche pasó muy rápido por ellos)
@@ -247,7 +247,7 @@ function [v_obj, mem] = velocidadMapeo(est, p, mem, vp, vista)
         m.vuelta = m.vuelta + 1;  m.s = 0; % empieza la vuelta siguiente desde 0 m
     end
     if isempty(m.perfil) % vuelta 1: lo que deja frenar a tiempo lo que se ve
-        v_obj = velocidadVista(vista, vx, vp);
+        v_obj = velocidadVista(vista, vx, vp); % sin mapa todavía: según lo que se ve
     else % vueltas 2 y siguientes: perfil del mapa, con anticipación y margen (como con la pista)
         g = ((1:numel(m.perfil))' - 1)*vp.ds_mapa; % metros de cada tramo desde la salida
         dist = mod(g - m.s, m.L); % metros por delante del coche (da la vuelta)

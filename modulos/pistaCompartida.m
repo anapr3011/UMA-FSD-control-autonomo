@@ -30,10 +30,10 @@ function [P, local, vista] = pistaCompartida(path_nuevo, local_nuevo, vista_nuev
         pista = path_nuevo;      % guardar (copiar una matriz en MATLAB no la duplica si no cambia)
     end
     if nargin >= 2 % NUEVO: si llega también local, se guarda (lo hace controlLateral)
-        usar_local = local_nuevo;
+        usar_local = local_nuevo; % true si controlLateral sigue la línea de los conos
     end
     if nargin >= 3 % NUEVO: si llega la línea vista (modo mapeo), se guarda (lo hace controlLateral)
-        linea_vista = vista_nuevo;
+        linea_vista = vista_nuevo; % puntos [x y] de la línea vista, en ejes del coche
     end
     P = pista;                   % devolver lo guardado
     local = usar_local;          % ¿controlLateral usa la línea de los conos? (lo lee sensores)

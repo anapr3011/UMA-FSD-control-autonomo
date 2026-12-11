@@ -517,7 +517,7 @@ P4 0,71 / 0,25 · P4 horario 0,72 / 0,30 · trébol 0,46 / 0,58 · chicanes
   que tarda ~0,8 s en pasar de acelerar a frenar, el coche llegaba tarde a las
   curvas y se salía hasta 3 m (réplica en Python). Solución: **anticipación**
   (`p.vp.t_prev = 0,6 s`).
-- **Fallo encontrado con la batería (9.4):** con un apagón de GPS largo (3–15 s)
+- **Fallo encontrado con la batería (8.4):** con un apagón de GPS largo (3–15 s)
   el coche se salía en 2 de 3 vueltas (2,57 m), porque el perfil buscaba la
   curva con la posición del EKF, que se había desviado: frenaba para una curva
   que no era. Solución: avance por odometría y 85 % de velocidad sin GPS

@@ -318,7 +318,7 @@ function [L, P, T] = lineaCentralLocal(izq, der, s)
     if s.ds > 0 % ds = 0,5 m
         sa   = [0; cumsum(hypot(diff(L(:,1)), diff(L(:,2))))]; % distancia recorrida hasta cada punto (cumsum = suma acumulada)
         keep = [true; diff(sa) > 1e-6];  L = L(keep,:);  sa = sa(keep); % quita los puntos repetidos (los que no avanzan nada)
-        if size(L,1) >= 2
+        if size(L,1) >= 2 % hacen falta 2 puntos para repartir la línea
             sq = (0:s.ds:sa(end))'; % distancias donde se quieren puntos: 0; 0,5; 1; ...
             if sa(end) - sq(end) > 1e-9, sq = [sq; sa(end)]; end % añade el último punto si no ha caído justo
             L = [interp1(sa, L(:,1), sq), interp1(sa, L(:,2), sq)]; % interp1 calcula x e y en esas distancias
@@ -360,7 +360,7 @@ end
 % mucho ruido; tomando puntos separados ~2,5 m sale estable.
 function kap = curvaturaEn(path, x, y, base, cerrada)
     N = size(path,1);  kap = 0; % curvatura 0 si no hay puntos suficientes
-    if N < 3, return; end
+    if N < 3, return; end % con menos de 3 puntos no hay curvatura
     [~, i] = min((path(:,1)-x).^2 + (path(:,2)-y).^2); % i: el punto de la línea más cercano a (x, y)
     ds = mean(hypot(diff(path(:,1)), diff(path(:,2)))); % separación media entre puntos de la línea
     w  = max(1, round(base/ds));                         % puntos a cada lado
@@ -392,7 +392,7 @@ function ok = esCircuitoSimple(path)
     if cierre > 3*median(ds), return; end                  % no se cierra: recta o tramo abierto
     c   = [path; path(1,:)]; % repite el primer punto al final para cerrar el circuito
     th  = atan2(diff(c(:,2)), diff(c(:,1)));               % rumbo de cada tramo
-    dth = diff([th; th(1)]);  dth = atan2(sin(dth), cos(dth));
+    dth = diff([th; th(1)]);  dth = atan2(sin(dth), cos(dth)); % giro entre tramos seguidos, entre −π y π
     ok  = abs(abs(sum(dth)) - 2*pi) < 1;                    % una sola vuelta completa
 end
 
